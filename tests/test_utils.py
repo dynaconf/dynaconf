@@ -1542,6 +1542,18 @@ def test_tomlfy_filter_with_dotted_key(settings):
     assert result["other"] == "456"  # Not in filter, stays string
 
 
+def test_tomlfy_filter_with_nested_dotted_key(settings):
+    data = {"baz": "123", "other": "456"}
+    result = parse_conf_data(
+        data,
+        tomlfy=True,
+        box_settings=settings,
+        tomlfy_filter=["foo.bar.baz"],
+    )
+    assert result["baz"] == 123
+    assert result["other"] == "456"
+
+
 def test_merge_with_comma_list_fallback(settings):
     """Test @merge with comma-separated values"""
     # When merge value is a string with commas but no key=value pairs

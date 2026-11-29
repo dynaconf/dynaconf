@@ -801,7 +801,7 @@ def parse_conf_data(data, tomlfy=False, box_settings=None, tomlfy_filter=None):
             return False
         for k in tomlfy_filter:
             if isinstance(k, str):  # dotted-path aware comparison for str
-                _, _, k_leaf = k.partition(".")
+                _, _, k_leaf = k.rpartition(".")
                 if key.lower() == k_leaf.lower():
                     return True
             elif k == key:  # it may no be a string, so just compare
