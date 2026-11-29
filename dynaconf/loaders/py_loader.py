@@ -149,7 +149,7 @@ def import_from_filename(obj, filename, silent=False):  # pragma: no cover
 
     if filename in default_settings.SETTINGS_FILE_FOR_DYNACONF:
         silent = True
-    mod = types.ModuleType(filename.rstrip(".py"))
+    mod = types.ModuleType(filename[:-3])
     mod.__file__ = filename
     mod._is_error = False
     mod._error = None
