@@ -7,6 +7,7 @@ from os import environ
 
 import pytest
 
+from dynaconf import LazySettings
 from dynaconf import settings  # noqa
 from dynaconf.loaders.env_loader import load
 from dynaconf.loaders.env_loader import load_from_env
@@ -523,3 +524,31 @@ def test_boolean_fix():
     )
     assert settings.CAPITALTRUE is True
     assert settings.CAPITALFALSE is False
+
+
+def test_single_key_reload_of_nested_envvars():
+    """A key built from nested envvars must survive a key-targeted reload.
+
+    get(key, fresh=True) unsets the key and re-asks each loader for that
+    single key. The env loader used to look only for an exact
+    `PREFIX_KEY` variable, so a parent key assembled from
+    `PREFIX_KEY__SUB` entries was unset and never restored.
+    """
+    environ["DYNATEST_DATABASE__HOST"] = "example.com"
+    environ["DYNATEST_DATABASE__PORT"] = "@int 5432"
+    settings_obj = LazySettings(environments=True, envvar_prefix="DYNATEST")
+    try:
+        assert settings_obj.DATABASE.HOST == "example.com"
+        assert settings_obj.DATABASE.PORT == 5432
+
+        # fresh reload of the parent key; the fresh-vars attribute access
+        # path hits the same reload code
+        assert settings_obj.get_fresh("DATABASE") == {
+            "HOST": "example.com",
+            "PORT": 5432,
+        }
+        # dotted access through the reloaded parent keeps working
+        assert settings_obj.get("DATABASE.HOST", fresh=True) == "example.com"
+    finally:
+        del environ["DYNATEST_DATABASE__HOST"]
+        del environ["DYNATEST_DATABASE__PORT"]
