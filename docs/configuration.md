@@ -377,7 +377,7 @@ Otherwise it will be only what is specified in the latest loaded file. read more
 
 ---
 
-### **nested_separators**
+### **nested_separator**
 
 > type=`str`, default=`"__"` (double underescore) </br>
 > env-var=`NESTED_SEPARATOR_FOR_DYNACONF`
@@ -415,7 +415,7 @@ DATABASES = {
 
 > New in **3.3.0 (experimental)**
 
-Similar to [nested_separator](#nested_separators), but for dismbiguation of index keys.
+Similar to [nested_separator](#nested_separator), but for dismbiguation of index keys.
 Disabled when it's value is `None`, which is the default.
 
 Example:
