@@ -241,7 +241,7 @@ ex: `MYPROGRAM_ENV=production`
 
 ---
 
-### **filtering_strategy**
+### **filter_strategy**
 
 > type=`class`, default=`None` </br>
 > env-var=`FILTERING_STRATEGY_FOR_DYNACONF`
