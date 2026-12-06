@@ -3,6 +3,8 @@ SHELL := /bin/bash
 # Override with e.g. `make install PYTHON=3.11` to pick the interpreter version.
 PYTHON_FLAG := $(if $(PYTHON),--python $(PYTHON))
 
+VENV_DIR := .venv
+
 # Use for running things that requires the project installed
 #
 # Note: in CI, the install target exports the venv as the default venv, so the
@@ -30,9 +32,9 @@ K_FILTER = $(if $(k),-k "$(k)")
 OUTCOME_REPORT = --junitxml=junit/$(1)-results.xml
 
 ifeq ($(RUNNER_OS),Windows)
-VENV_BIN := .venv/Scripts
+VENV_BIN := $(VENV_DIR)/Scripts
 else
-VENV_BIN := .venv/bin
+VENV_BIN := $(VENV_DIR)/bin
 endif
 
 .PHONY: help
