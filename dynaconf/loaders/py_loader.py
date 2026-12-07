@@ -121,7 +121,15 @@ def get_module(obj, filename, silent=False):
         mod = importlib.import_module(filename)
         loaded_from = "module"
         mod.is_error = False
-    except (ImportError, TypeError):
+    except (ImportError, TypeError) as e:
+        # Fall back to loading a file only when the module itself (or one of
+        # its parent packages) can't be found. An ImportError raised while
+        # executing the module is a real error and must not be swallowed.
+        if isinstance(e, ImportError) and not (
+            isinstance(e, ModuleNotFoundError)
+            and (filename == e.name or filename.startswith(f"{e.name}."))
+        ):
+            raise
         mod = import_from_filename(obj, filename, silent=silent)
         if mod and not mod._is_error:
             loaded_from = "filename"
