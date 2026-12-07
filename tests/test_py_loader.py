@@ -38,6 +38,28 @@ def test_py_loader_from_module(tmpdir):
     assert settings.exists("FOO")
 
 
+@pytest.mark.parametrize(
+    "package,body,error",
+    [
+        # circular import inside the settings module
+        ("dummy_cyclic", "from dummy_cyclic.settings import X", ImportError),
+        ("dummy_dep", "import some_missing_dep", ModuleNotFoundError),
+    ],
+)
+def test_py_loader_from_module_raises_import_error(
+    tmpdir, package, body, error
+):
+    """#1308: an import error raised inside a settings module is not
+    mistaken for the module not existing and silently ignored."""
+    settings = DynaconfDict()
+    dummy_folder = tmpdir.mkdir(package)
+    dummy_folder.join("__init__.py").write("")
+    dummy_folder.join("settings.py").write(f"{body}\nFOO = 1")
+
+    with pytest.raises(error):
+        load(settings, f"{package}.settings")
+
+
 def test_try_to_load_from_py_module_name(tmpdir):
     settings = DynaconfDict()
     dummy_folder = tmpdir.mkdir("dummy")
