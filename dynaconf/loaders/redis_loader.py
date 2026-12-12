@@ -37,6 +37,16 @@ def _get_redis_client(obj):
     return StrictRedis(**obj.get("REDIS_FOR_DYNACONF"))
 
 
+def _holder(prefix, env_name):
+    """The Redis hash an env's values are kept in: ``<PREFIX>_<ENV>``, or
+    just ``<ENV>`` when the prefix is empty or disabled. load(), write() and
+    delete() must all agree on it, or written values are never read back.
+    """
+    if prefix:
+        return f"{prefix}_{env_name}".upper()
+    return env_name.upper()
+
+
 def load(obj, env=None, silent=True, key=None, validate=False):
     """Reads and loads in to "settings" a single key or all keys from redis
 
@@ -54,10 +64,7 @@ def load(obj, env=None, silent=True, key=None, validate=False):
         env_list.insert(0, prefix)
 
     for env_name in env_list:
-        if prefix:
-            holder = f"{prefix.upper()}_{env_name.upper()}"
-        else:
-            holder = env_name.upper()
+        holder = _holder(prefix, env_name)
 
         try:
             source_metadata = SourceMetadata(IDENTIFIER, "unique", env_name)
@@ -106,9 +113,7 @@ def write(obj, data=None, **kwargs):
             "and configure the REDIS_*_FOR_DYNACONF variables"
         )
     client = _get_redis_client(obj)
-    holder = obj.get("ENVVAR_PREFIX_FOR_DYNACONF").upper()
-    # add env to holder
-    holder = f"{holder}_{obj.current_env.upper()}"
+    holder = _holder(obj.get("ENVVAR_PREFIX_FOR_DYNACONF"), obj.current_env)
 
     data = data or {}
     data.update(kwargs)
@@ -129,9 +134,7 @@ def delete(obj, key=None):
     :return: None
     """
     client = _get_redis_client(obj)
-    holder = obj.get("ENVVAR_PREFIX_FOR_DYNACONF").upper()
-    # add env to holder
-    holder = f"{holder}_{obj.current_env.upper()}"
+    holder = _holder(obj.get("ENVVAR_PREFIX_FOR_DYNACONF"), obj.current_env)
 
     if key:
         client.hdel(holder.upper(), upperfy(key))
