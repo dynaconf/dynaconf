@@ -133,3 +133,18 @@ def test_redis_has_proper_source_metadata(docker_redis):
     )
     assert history[0]["env"] == "development"  # default when environments=True
     assert history[0]["value"]["SECRET"] == "redis_works_perfectly"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("envvar_prefix", ["", False])
+def test_write_and_load_with_empty_prefix(docker_redis, envvar_prefix):
+    """write() and delete() use the hash load() reads when the prefix is
+    empty: they wrote to ``_<ENV>`` while load() read ``<ENV>`` (#1488)."""
+    os.environ["REDIS_ENABLED_FOR_DYNACONF"] = "1"
+    os.environ["REDIS_HOST_FOR_DYNACONF"] = "localhost"
+    os.environ["REDIS_PORT_FOR_DYNACONF"] = "6379"
+    settings = LazySettings(envvar_prefix=envvar_prefix)
+    write(settings, {"EMPTY_PREFIX_SECRET": "hello"})
+    assert settings.get("EMPTY_PREFIX_SECRET", fresh=True) == "hello"
+    delete(settings, key="EMPTY_PREFIX_SECRET")
+    assert settings.get("EMPTY_PREFIX_SECRET", fresh=True) is None
