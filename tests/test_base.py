@@ -1258,6 +1258,28 @@ def test_load_file_missing_glob_with_silent_false(tmpdir):
     settings.load_file(path=missing_glob, silent=False)
 
 
+def test_load_file_invalid_path_type_raises(tmpdir):
+    """load_file raises TypeError when path is not a str or os.PathLike."""
+    import types
+    from pathlib import Path
+
+    settings = Dynaconf()
+    mod = types.ModuleType("dummy_settings")
+    with pytest.raises(TypeError, match="module"):
+        settings.load_file(mod)
+    with pytest.raises(TypeError, match="int"):
+        settings.load_file(123)
+    with pytest.raises(TypeError, match="module"):
+        settings.load_file([str(tmpdir.join("ok.toml")), mod])
+
+    # Path objects and None remain valid
+    valid_file = Path(tmpdir.join("valid.toml"))
+    valid_file.write_text('FOO = "bar"\n')
+    settings.load_file(valid_file)
+    assert settings.FOO == "bar"
+    settings.load_file(None)
+
+
 def test_from_env_method_with_prefix(clean_env, tmpdir):
     data = {
         "default": {"prefix_a_default": "From default env"},
