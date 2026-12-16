@@ -438,7 +438,18 @@ def _read_file_formatter(value, **context):
 class SafeFormatter(string.Formatter):
     def get_field(self, field_name, args, context):
         self._validate_key_exists(field_name, context)
+        self._validate_no_dunder_access(field_name)
         return super().get_field(field_name, args, context)
+
+    @staticmethod
+    def _validate_no_dunder_access(field_name: str):
+        # A field can chain attribute and item access, and dunder attributes
+        # (__class__, __globals__, ...) lead from any value to the process
+        # internals. Reject them so a format string cannot walk the object
+        # graph of the context.
+        for part in re.split(r"[.\[\]]+", field_name):
+            if part.startswith("__") and part.endswith("__"):
+                raise AttributeError(part)
 
     def _validate_key_exists(self, field_name: str, context):
         if not field_name.lower().startswith("this"):
