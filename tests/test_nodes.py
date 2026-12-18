@@ -218,6 +218,16 @@ class TestDataDict:
         di["a"] = {"x": 1}
         assert type(di["a"]) is dict
 
+    def test_nested_mutation_persists(self):
+        # e.g. pytest-django's xdist suffix: DATABASES[alias]["TEST"]["NAME"] = x
+        di = DataDict({"db": {"NAME": "app"}})
+        di["db"].setdefault("TEST", {})
+        di["db"]["TEST"]["NAME"] = "test_app_gw0"
+        di["db"]["OPTIONS"] = {"opts": []}
+        di["db"]["OPTIONS"]["opts"].append(1)
+        assert di["db"]["TEST"] == {"NAME": "test_app_gw0"}
+        assert di["db"]["OPTIONS"] == {"opts": [1]}
+
     def test_items(self):
         di = DataDict({"a": 1, "b": 2})
         assert len(list(di.items())) == 2

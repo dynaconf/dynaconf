@@ -754,24 +754,29 @@ def recursively_evaluate_lazy_format(value, settings):
             # Remove from stack after evaluation
             eval_stack.pop()
 
+    # Containers are rebuilt only when evaluation changed one of their items
+    # (a lazy value somewhere inside). Otherwise the stored object itself is
+    # returned, so in-place changes to it persist, e.g.
+    # ``settings.DATABASES["default"].setdefault("TEST", {})["NAME"] = x``.
     if isinstance(value, list):
         # This must be the right way of doing it, but breaks validators
         # To be changed on 4.0.0
         # for idx, item in enumerate(value):
         #     value[idx] = _recursively_evaluate_lazy_format(item, settings)
 
-        value = value.__class__(
-            [
-                recursively_evaluate_lazy_format(item, settings)
-                for item in value
-            ]
-        )
+        items = [
+            recursively_evaluate_lazy_format(item, settings) for item in value
+        ]
+        if any(new is not old for new, old in zip(items, value)):
+            value = value.__class__(items)
 
     elif type(value) is dict:
-        value = {
+        items = {
             k: recursively_evaluate_lazy_format(v, settings)
             for k, v in value.items()
         }
+        if any(items[k] is not v for k, v in value.items()):
+            value = items
 
     return value
 
