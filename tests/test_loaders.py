@@ -1,3 +1,4 @@
+import importlib
 from pathlib import Path
 from textwrap import dedent
 
@@ -39,3 +40,93 @@ def test_loaders_raise_on_syntax_error(file_factory, filename, silent):
     settings = Dynaconf()
     with pytest.raises(Exception):
         settings.load_file(path=filepath, silent=silent)
+
+
+@pytest.mark.parametrize(
+    "filename, content",
+    [
+        (
+            "settings.toml",
+            """
+            [default]
+            db = { host = "localhost", port = 5432 }
+
+            [development]
+            debug = true
+            db = { host = "devdb", dynaconf_merge = true }
+            """,
+        ),
+        (
+            "settings.yaml",
+            """
+            default:
+              db:
+                host: localhost
+                port: 5432
+            development:
+              debug: true
+              db:
+                host: devdb
+                dynaconf_merge: true
+            """,
+        ),
+        (
+            "settings.json",
+            """
+            {
+              "default": {"db": {"host": "localhost", "port": 5432}},
+              "development": {
+                "debug": true,
+                "db": {"host": "devdb", "dynaconf_merge": true}
+              }
+            }
+            """,
+        ),
+    ],
+)
+def test_write_preserves_nested_merge_tokens(file_factory, filename, content):
+    filepath = file_factory(filename, content)
+    loader = importlib.import_module(
+        f"dynaconf.loaders.{Path(filename).suffix[1:]}_loader"
+    )
+
+    loader.write(filepath, {"development": {"NEWKEY": 42}})
+
+    assert "dynaconf_merge" in Path(filepath).read_text()
+    settings = Dynaconf(settings_files=[filepath], environments=True)
+    assert settings.DB["host"] == "devdb"
+    assert settings.DB["port"] == 5432
+    assert settings.NEWKEY == 42
+
+
+def test_write_preserves_list_merge_tokens(file_factory):
+    filepath = file_factory(
+        "settings.toml",
+        """
+        [default]
+        items = ["first"]
+
+        [development]
+        items = ["second", "dynaconf_merge"]
+        """,
+    )
+    loader = importlib.import_module("dynaconf.loaders.toml_loader")
+
+    loader.write(filepath, {"development": {"NEWKEY": 42}})
+
+    assert "dynaconf_merge" in Path(filepath).read_text()
+    settings = Dynaconf(settings_files=[filepath], environments=True)
+    assert settings.ITEMS == ["first", "second"]
+    assert settings.NEWKEY == 42
+
+
+def test_py_write_preserves_merge_tokens(file_factory):
+    filepath = file_factory(
+        "settings.py",
+        'DB = {"host": "devdb", "dynaconf_merge": True}\n',
+    )
+    loader = importlib.import_module("dynaconf.loaders.py_loader")
+
+    loader.write(filepath, {"NEWKEY": 42})
+
+    assert "dynaconf_merge" in Path(filepath).read_text()
