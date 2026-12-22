@@ -129,6 +129,43 @@ def test_casting_str(settings):
     assert isinstance(res, str) and res == "7"
 
 
+def test_format_does_not_walk_object_graph(settings, monkeypatch):
+    """@format must not reach process internals through dunder attributes.
+
+    A format field can chain attribute and item access, so the `env` context
+    (os.environ) used to expose e.g. ``__globals__`` and, from there, every
+    imported module.
+    """
+    monkeypatch.setenv("DYNACONF_TRAVERSAL_SECRET", "not-a-real-secret")
+    traversal = (
+        "{env.__class__.__init__.__globals__[sys]"
+        ".modules[os].environ[DYNACONF_TRAVERSAL_SECRET]}"
+    )
+    with pytest.raises(DynaconfFormatError):
+        parse_conf_data(
+            "@format " + traversal, tomlfy=True, box_settings=settings
+        )(settings)
+
+    # the same escape through a setting that holds an object
+    settings.set("traversable", os.environ)
+    with pytest.raises(DynaconfFormatError):
+        parse_conf_data(
+            "@format {this.traversable.__class__.__mro__}",
+            tomlfy=True,
+            box_settings=settings,
+        )(settings)
+
+    # ordinary lookups keep working
+    assert (
+        parse_conf_data(
+            "@format {env[DYNACONF_TRAVERSAL_SECRET]}",
+            tomlfy=True,
+            box_settings=settings,
+        )(settings)
+        == "not-a-real-secret"
+    )
+
+
 def test_string_starting_with_converter_prefix_is_not_cast(settings):
     """A plain string that merely shares a prefix with a converter token
     (e.g. ``@interface`` starts with ``@int``) must be kept verbatim, not
