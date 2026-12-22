@@ -1529,6 +1529,12 @@ class Settings:
         if not files:  # a glob pattern may return empty
             return
 
+        for _filename in files:
+            if not isinstance(_filename, (str, os.PathLike)):
+                raise TypeError(
+                    f"path must be a `str` or `os.PathLike`, not `{type(_filename).__name__}`"
+                )
+
         if validate is empty:
             validate = self.get("VALIDATE_ON_UPDATE_FOR_DYNACONF")
 
