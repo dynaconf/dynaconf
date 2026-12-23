@@ -257,6 +257,22 @@ Validator("FOO", default="A default value for foo")
     YAML reads empty keys as `None` and in that case defaults are not applied, if you want to change it
     set `apply_default_on_none=True` either globally to `Dynaconf` class or individually on a `Validator`.
 
+    This only applies to `None` (`key:`). An empty string (`key: ""`) is a regular value and is kept.
+
+If you want an empty string to be replaced by the default, combine `when` and `cast`:
+
+```py
+Validator(
+    "FOO",
+    when=Validator("FOO", eq=""),
+    cast=lambda value: "A default value for foo",  # applied when FOO is ""
+    default="A default value for foo",  # applied when FOO is missing
+)
+```
+
+This validator doesn't change `None` values, not even with `apply_default_on_none=True`, because `when` only matches
+an empty string or a missing key.
+
 <h4> Computed default values </h4>
 
 Sometimes you need some values to be computed by calling functions.

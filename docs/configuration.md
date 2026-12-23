@@ -41,10 +41,13 @@ export ENV_SWITCHER_FOR_DYNACONF=MYPROGRAM_ENV
 ### **apply_default_on_none**
 
 > type=`bool`, default=`False` </br>
-> env-var=`DOTTED_LOOKUP_FOR_DYNACONF`
+> env-var=`APPLY_DEFAULT_ON_NONE_FOR_DYNACONF`
 
 YAML reads empty values as `None` in this case if you want to have `Validator` defaults applied
 to the `None` values you must set `apply_default_on_none` to `True` on `Dynaconf` class or specific on `Validator` instance.
+
+This option only applies to `None` (e.g. `key:` in YAML). An empty string (`key: ""`) is a regular value, so the default
+is not applied to it. See [default values](validation.md#default-values) for a way to replace empty strings.
 
 ### **auto_cast**
 
