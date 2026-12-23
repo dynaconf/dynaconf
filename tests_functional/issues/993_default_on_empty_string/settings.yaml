@@ -1,0 +1,4 @@
+output:
+  empty_string: ""
+  none:
+  filled: custom.kml
