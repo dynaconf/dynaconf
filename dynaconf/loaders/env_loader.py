@@ -100,6 +100,39 @@ def load_from_env(
                 obj[key] = parse_conf_data(
                     boolean_fix(value), tomlfy=True, box_settings=obj
                 )
+        else:
+            # A key assembled from nested envvars (`PREFIX_KEY__SUB`) has no
+            # exact `{prefix}_{key}` entry to reload from. Assemble the
+            # matching subtree so a single-key reload (fresh vars / get_fresh)
+            # can restore the parent key instead of leaving it unset.
+            nested_sep = obj.get("NESTED_SEPARATOR_FOR_DYNACONF") or ""
+            subtree: dict = {}
+            trim_len = len(env_)
+            for raw_key, raw_value in environ.items():
+                if not nested_sep or not raw_key.startswith(
+                    f"{env_}{key}{nested_sep}"
+                ):
+                    continue
+                node = subtree
+                parts = raw_key[trim_len:].split(nested_sep)
+                for part in parts[1:-1]:
+                    node = node.setdefault(part, {})
+                node[parts[-1]] = parse_conf_data(
+                    boolean_fix(raw_value), tomlfy=True, box_settings=obj
+                )
+            if subtree:
+                try:  # obj is a Settings
+                    obj.set(
+                        key,
+                        subtree,
+                        loader_identifier=source_metadata,
+                        tomlfy=True,
+                        validate=validate,
+                    )
+                except AttributeError:  # obj is a dict
+                    obj[key] = parse_conf_data(
+                        subtree, tomlfy=True, box_settings=obj
+                    )
 
     # Load environment variables in bulk (when matching).
     else:
