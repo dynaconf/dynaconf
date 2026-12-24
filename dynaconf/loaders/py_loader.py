@@ -181,7 +181,7 @@ def write(settings_path, settings_data, merge=True):
     if settings_path.exists() and merge:  # pragma: no cover
         existing = DynaconfDict()
         load(existing, str(settings_path))
-        object_merge(existing, settings_data)
+        object_merge(existing, settings_data, preserve_tokens=True)
     with open(
         str(settings_path),
         "w",
