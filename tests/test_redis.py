@@ -133,3 +133,33 @@ def test_redis_has_proper_source_metadata(docker_redis):
     )
     assert history[0]["env"] == "development"  # default when environments=True
     assert history[0]["value"]["SECRET"] == "redis_works_perfectly"
+
+
+@pytest.mark.parametrize(
+    "raw_value,expected",
+    [("@bool False", False), ("@int 0", 0), ("@json []", []), ("@json {}", {})],
+)
+def test_load_single_key_keeps_falsy_values(raw_value, expected):
+    """A falsy value stored in Redis must win over a truthy default."""
+    from unittest.mock import patch
+
+    from dynaconf import Dynaconf
+    from dynaconf.loaders import redis_loader
+
+    rows = {"DEMO_DEFAULT": {"ENABLED": "@bool True"}}
+    with patch.object(redis_loader, "_get_redis_client") as get_client:
+        client = get_client.return_value
+        client.hgetall.side_effect = lambda name: rows.get(name, {})
+        client.hget.side_effect = lambda name, key: rows.get(name, {}).get(
+            key
+        )
+        settings = Dynaconf(
+            envvar_prefix="DEMO",
+            environments=True,
+            env="test",
+            redis_enabled=True,
+            silent_errors=False,
+        )
+        assert settings.get("ENABLED") is True
+        rows["DEMO_TEST"] = {"ENABLED": raw_value}
+        assert settings.get_fresh("ENABLED") == expected
