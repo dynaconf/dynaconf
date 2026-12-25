@@ -64,10 +64,26 @@ def find_file(filename=".env", project_root=None, skip_files=None, **kwargs):
     if project_root is not None:
         search_tree.extend(_walk_to_root(project_root, break_at=work_dir))
 
-    script_dir = os.path.dirname(os.path.abspath(inspect.stack()[-1].filename))
+    if getattr(sys, "frozen", False):
+        script_dir = (
+            os.path.dirname(os.path.abspath(sys.executable))
+            if sys.executable
+            else ""
+        )
+        meipass = getattr(sys, "_MEIPASS", None)
+    else:
+        script_dir = os.path.dirname(
+            os.path.abspath(inspect.stack()[-1].filename)
+        )
+        meipass = None
 
     # Path to invoked script and recursively to root with its ./config dirs
-    search_tree.extend(_walk_to_root(script_dir))
+    if script_dir and os.path.exists(script_dir):
+        search_tree.extend(_walk_to_root(script_dir))
+
+    # PyInstaller bundle directory (without walking up into parent temp dirs)
+    if meipass and os.path.exists(meipass):
+        search_tree.extend(_walk_to_root(meipass, break_at=meipass))
 
     # Path to where Python interpreter was invoked and recursively to root
     search_tree.extend(_walk_to_root(work_dir))
