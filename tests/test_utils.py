@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import sys
 from collections import namedtuple
 from pathlib import Path
 from textwrap import dedent
+from types import SimpleNamespace
 
 import pytest
 
@@ -115,6 +117,73 @@ def test_find_file(tmpdir):
     assert find_file(
         project_root=str(child4), skip_files=[filename]
     ) == os.path.join(str(tmpdir), ".env")
+
+
+def test_find_file_nonexistent_script_dir(tmp_path, monkeypatch):
+    """Non-existent script_dir in inspect.stack() should not raise OSError."""
+    root_dir = tmp_path / "app"
+    root_dir.mkdir()
+    config = root_dir / "config.toml"
+    config.write_text('key = "value"\n', encoding="utf-8")
+
+    missing_script = str(tmp_path / "missing_build_dir" / "__startup__.py")
+    monkeypatch.setattr(
+        inspect, "stack", lambda: [SimpleNamespace(filename=missing_script)]
+    )
+
+    assert find_file("config.toml", project_root=str(root_dir)) == str(config)
+
+    settings = Dynaconf(root_path=str(root_dir), settings_files="config.toml")
+    assert settings.KEY == "value"
+
+
+def test_find_file_frozen_executable_and_meipass(tmp_path, monkeypatch):
+    """Frozen executables search executable dir and _MEIPASS without crash."""
+    exe_dir = tmp_path / "dist"
+    exe_dir.mkdir()
+    exe_config = exe_dir / "config.toml"
+    exe_config.write_text('source = "exe"\n', encoding="utf-8")
+    exe_override = exe_dir / "override.toml"
+    exe_override.write_text('source = "exe"\n', encoding="utf-8")
+
+    cwd_dir = tmp_path / "cwd"
+    cwd_dir.mkdir()
+    monkeypatch.chdir(cwd_dir)
+
+    missing_script = str(tmp_path / "missing_build_dir" / "__startup__.py")
+    monkeypatch.setattr(
+        inspect, "stack", lambda: [SimpleNamespace(filename=missing_script)]
+    )
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe_dir / "app.exe"))
+    monkeypatch.delattr(sys, "_MEIPASS", raising=False)
+
+    assert find_file("config.toml") == str(exe_config)
+
+    # PyInstaller bundle directory (_MEIPASS) and its config/ subdir
+    temp_parent = tmp_path / "temp_parent"
+    bundle_dir = temp_parent / "_MEI12345"
+    (bundle_dir / "config").mkdir(parents=True)
+    bundled = bundle_dir / "bundled.toml"
+    bundled.write_text('source = "bundle"\n', encoding="utf-8")
+    nested = bundle_dir / "config" / "nested.toml"
+    nested.write_text('source = "bundle_config"\n', encoding="utf-8")
+    bundle_override = bundle_dir / "override.toml"
+    bundle_override.write_text('source = "bundle"\n', encoding="utf-8")
+    (temp_parent / "parent_leak.toml").write_text(
+        'source = "leak"\n', encoding="utf-8"
+    )
+
+    monkeypatch.setattr(sys, "_MEIPASS", str(bundle_dir), raising=False)
+
+    assert find_file("bundled.toml") == str(bundled)
+    assert find_file("nested.toml") == str(nested)
+    assert find_file("override.toml") == str(exe_override)
+    assert find_file("parent_leak.toml") == ""
+
+    # Empty sys.executable should still fall back cleanly to _MEIPASS
+    monkeypatch.setattr(sys, "executable", "")
+    assert find_file("bundled.toml") == str(bundled)
 
 
 def test_casting_str(settings):
