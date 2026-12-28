@@ -94,6 +94,23 @@ settings.validators.register(
 )
 ```
 
+If a required setting will be supplied by a command-line option, register its
+validator after creating the settings object. Validators passed to
+`Dynaconf(validators=...)` run when settings are first loaded. The first call
+to `update()` can load the settings before applying the new values.
+
+```python
+from dynaconf import Dynaconf, Validator
+
+settings = Dynaconf()
+settings.validators.register(Validator("HOST", must_exist=True))
+
+# Once the command-line options have been parsed:
+settings.update({"HOST": "example.test"}, validate=True)
+```
+
+This applies the update before checking that `HOST` exists.
+
 <h5>Trigger manually</h5>
 
 You may choose two strategies for the validation:
