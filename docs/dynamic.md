@@ -132,6 +132,23 @@ MODEL_SETTINGS_STR: "@jinja {{ this|attr(this.MODEL_TYPE) }}"
 ```
 
 
+#### Calculating numeric settings with Jinja
+
+Use a Jinja expression for arithmetic in a settings file. Prefix the template
+with `@int` or `@float` to get a numeric result.
+
+```toml title="settings.toml"
+SECONDS_PER_MINUTE = 60
+POLL_INTERVAL = "@int @jinja {{ 5 * this.SECONDS_PER_MINUTE }}"
+POLL_RATE = "@float @jinja {{ 1 / this.POLL_INTERVAL }}"
+```
+
+`POLL_INTERVAL` is the integer `300`, and `POLL_RATE` is the float `1 / 300`.
+The `this` reference lets either expression use another setting. Using
+`@jinja` alone renders the result as a string, so the first expression
+would return `"300"` without `@int`.
+
+
 ## Name aliasing
 
 In certain cases you need to reuse some variable value respecting the exact 
