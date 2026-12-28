@@ -574,8 +574,8 @@ def _safe_json_parse(value):
 
     Tries in order:
     1. Standard JSON (double quotes)
-    2. Extract JSON from string with boolean/None fixes
-    3. Python literal syntax (ast.literal_eval)
+    2. Python literal syntax (ast.literal_eval)
+    3. Extract JSON from string with boolean/None fixes
 
     This handles cases like:
     - {'key': 'value'} (Python dict syntax)
@@ -585,6 +585,15 @@ def _safe_json_parse(value):
     # First try as-is (standard JSON with double quotes)
     with suppress(json.JSONDecodeError, TypeError):
         return json.loads(value)
+
+    # Try Python literal syntax before the textual boolean/None
+    # normalization below: multi_replace cannot tell a literal apart
+    # from the same text inside a string value (e.g. "status: True")
+    # and would silently rewrite the string.
+    import ast
+
+    with suppress(ValueError, SyntaxError, TypeError):
+        return ast.literal_eval(value)
 
     # Try extracting JSON objects with boolean/None normalization
     # This handles single-quoted JSON and Python-style booleans
@@ -606,12 +615,6 @@ def _safe_json_parse(value):
         )
         if json_objects:
             return json_objects[0]
-
-    # Last resort: try ast.literal_eval for Python dict/list syntax
-    import ast
-
-    with suppress(ValueError, SyntaxError):
-        return ast.literal_eval(value)
 
     # If all methods fail, raise clear error
     raise DynaconfParseError(f"Cannot parse as JSON: {value}")
