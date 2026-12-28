@@ -1,0 +1,7 @@
+[default.service]
+address = "@format {this.service.host}:{this.service.port}"
+
+[development.service]
+dynaconf_merge = true
+host = "127.0.0.1"
+port = 8080
