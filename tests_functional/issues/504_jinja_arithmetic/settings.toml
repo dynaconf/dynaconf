@@ -1,0 +1,4 @@
+SECONDS_PER_MINUTE = 60
+POLL_INTERVAL = "@int @jinja {{ 5 * this.SECONDS_PER_MINUTE }}"
+POLL_RATE = "@float @jinja {{ 1 / this.POLL_INTERVAL }}"
+POLL_INTERVAL_STRING = "@jinja {{ 5 * this.SECONDS_PER_MINUTE }}"
