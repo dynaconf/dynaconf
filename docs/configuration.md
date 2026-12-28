@@ -448,6 +448,26 @@ DATABASES = {
 
 Sometimes you might need to load some file before dynaconf starts looking for its `settings_files` or `includes`, you can have for example a `dynaconf.toml` to hold dynaconf's configuration.
 
+When two environments define the same nested table, the active environment
+replaces the default table unless you enable merging. This applies to both
+`preload` and `settings_files`, including table entries defined with
+`@format`. To keep a default format string while supplying its inputs in
+another environment, set `dynaconf_merge = true` on that environment's table:
+
+```toml
+[default.service]
+address = "@format {this.service.host}:{this.service.port}"
+
+[development.service]
+dynaconf_merge = true
+host = "127.0.0.1"
+port = 8080
+```
+
+In the development environment, `settings.service.address` returns
+`"127.0.0.1:8080"`. See [Merging existing data structures](merging.md#merging-existing-data-structures)
+for other ways to control merging.
+
 ---
 
 ### **redis_enabled**
