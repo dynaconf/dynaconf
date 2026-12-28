@@ -1233,6 +1233,14 @@ def test_json_nested_quotes(settings):
     assert settings.DATA == {"key": "value with 'quotes'"}
 
 
+def test_json_python_literals_inside_string_values(settings):
+    """@json must not rewrite True/False/None occurring inside strings."""
+    settings.set("DATA", '@json {"msg": "status: True story", "ok": True}')
+    assert settings.DATA == {"msg": "status: True story", "ok": True}
+    settings.set("DATA", '@json {"msg": "value: None here", "x": None}')
+    assert settings.DATA == {"msg": "value: None here", "x": None}
+
+
 def test_bool_with_whitespace(settings):
     """Test @bool with whitespace"""
     settings.set("FLAG", "@bool   true  ")
