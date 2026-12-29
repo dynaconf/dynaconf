@@ -837,6 +837,27 @@ def test_set_with_non_str_types_on_first_level():
     assert settings["a"]["1"][1] == "foo"
 
 
+def test_dotted_set_on_dict_with_int_keys():
+    """Dotted set into a dict that also has int keys (#1505)."""
+    settings = Dynaconf()
+    settings.set("RETRY", {1: "fast", 2: "slow", "TIMEOUT": 30})
+    settings.set("RETRY.timeout", 999)
+    assert dict(settings.RETRY) == {1: "fast", 2: "slow", "TIMEOUT": 999}
+
+
+def test_envvar_dotted_set_on_dict_with_int_keys(tmpdir, monkeypatch):
+    """Nested env var into a dict that also has int keys (#1505)."""
+    tmpdir.join("settings.yaml").write(
+        "default:\n  RETRY:\n    1: fast\n    2: slow\n    TIMEOUT: 30\n"
+    )
+    monkeypatch.setenv("DYNACONF_RETRY__TIMEOUT", "999")
+    settings = Dynaconf(
+        settings_files=[str(tmpdir.join("settings.yaml"))],
+        environments=True,
+    )
+    assert dict(settings.RETRY) == {1: "fast", 2: "slow", "TIMEOUT": 999}
+
+
 def test_exists(settings):
     settings.set("BOOK", "TAOCP")
     assert settings.exists("BOOK") is True

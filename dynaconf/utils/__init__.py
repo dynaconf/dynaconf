@@ -123,6 +123,8 @@ def object_merge(
                 if (
                     existing_value is not None
                     and len(full_path) == 1
+                    and isinstance(old_key, str)
+                    and isinstance(full_path[-1], str)
                     and old_key.lower() == full_path[-1].lower()
                     and existing_value is value
                 ):
