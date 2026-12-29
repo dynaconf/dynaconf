@@ -1240,12 +1240,18 @@ class Settings:
         if getattr(parsed, "_dynaconf_reset", False):  # pragma: no cover
             parsed = parsed.unwrap()  # `@reset` in a first level var.
 
+        # Track whether the value was already merged via an explicit `@merge`
+        # or `@merge_unique` token, so the generic merge path below does not
+        # merge a second time when `merge_enabled` is also turned on.
+        already_merged = False
+
         if getattr(parsed, "_dynaconf_merge_unique", False):
             # `@merge_unique` in a first level var
             if existing:
                 # update SourceMetadata (for inspecting purposes)
                 source_metadata = source_metadata._replace(merged=True)
                 parsed = object_merge(existing, parsed.unwrap(), unique=True)
+                already_merged = True
             else:
                 parsed = parsed.unwrap()
 
@@ -1255,10 +1261,15 @@ class Settings:
                 # update SourceMetadata (for inspecting purposes)
                 source_metadata = source_metadata._replace(merged=True)
                 parsed = object_merge(existing, parsed.unwrap())
+                already_merged = True
             else:
                 parsed = parsed.unwrap()
 
-        should_merge = existing is not None and existing != parsed
+        should_merge = (
+            existing is not None
+            and existing != parsed
+            and not already_merged
+        )
         if should_merge:
             # `dynaconf_merge` used in file root `merge=True`
             if merge and merge is not empty:
