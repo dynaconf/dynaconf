@@ -458,6 +458,33 @@ def test_nested_merge_token_is_cleaned_up_when_key_absent_in_old(
     assert new == expected
 
 
+@pytest.mark.parametrize("merge_enabled", [True, False])
+def test_merge_tokens_in_lists_are_cleaned_up_when_key_absent_in_old(
+    merge_enabled,
+):
+    """See #1506. A list below an absent key has nothing to merge with, but
+    its merge token must not stay in the list."""
+    old = {"database": {"name": "default_db"}}
+    new = {
+        "database": {
+            "dynaconf_merge": merge_enabled,
+            "tables": {
+                "columns": ["id", "dynaconf_merge"],
+                "tags": ("v1", "dynaconf_merge_unique"),
+                "nested": {"names": ["a", "dynaconf_merge"]},
+                "plain": ("x", "y"),
+            },
+        }
+    }
+    object_merge(old, new)
+    assert new["database"]["tables"] == {
+        "columns": ["id"],
+        "tags": ["v1"],
+        "nested": {"names": ["a"]},
+        "plain": ("x", "y"),
+    }
+
+
 def test_trimmed_split():
     # No sep
     assert trimmed_split("hello") == ["hello"]

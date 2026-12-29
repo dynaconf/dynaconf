@@ -180,11 +180,15 @@ def recursive_get(
 
 def _strip_merge_tokens(data: dict) -> None:
     """Remove dynaconf_merge tokens from a dict tree without merging."""
+    tokens = ("dynaconf_merge", "dynaconf_merge_unique")
     for key in list(data.keys()):
         if isinstance(data[key], dict):
-            data[key].pop("dynaconf_merge", None)
-            data[key].pop("dynaconf_merge_unique", None)
+            for token in tokens:
+                data[key].pop(token, None)
             _strip_merge_tokens(data[key])
+        elif isinstance(data[key], (list, tuple)):
+            if any(token in data[key] for token in tokens):
+                data[key] = [item for item in data[key] if item not in tokens]
 
 
 def handle_metavalues(
