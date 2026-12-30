@@ -1490,6 +1490,26 @@ def test_parse_conf_data_tomlfy_filter_none(settings):
     assert result == data
 
 
+def test_parse_conf_data_tomlfy_filter_plain_key(settings):
+    """tomlfy_filter with a plain (non-dotted) key tomlfy-es only it."""
+    data = {"a": "1", "b": "2"}
+    result = parse_conf_data(
+        data, tomlfy=True, box_settings=settings, tomlfy_filter=["a"]
+    )
+    assert result == {"a": 1, "b": "2"}
+
+
+def test_parse_conf_data_tomlfy_filter_datadict(settings):
+    """DataDict values honor tomlfy_filter like plain dicts do."""
+    from dynaconf.nodes import DataDict
+
+    data = DataDict({"a": "1", "b": "2"}, box_settings=settings)
+    result = parse_conf_data(
+        data, tomlfy=True, box_settings=settings, tomlfy_filter=["a"]
+    )
+    assert dict(result) == {"a": 1, "b": "2"}
+
+
 def test_parse_conf_data_tomlfy_filter_non_string(settings):
     """Test parse_conf_data with non-string key in filter"""
     # When filter contains non-string keys (like int), it should compare directly
