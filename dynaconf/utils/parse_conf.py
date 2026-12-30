@@ -801,7 +801,10 @@ def parse_conf_data(data, tomlfy=False, box_settings=None, tomlfy_filter=None):
             return False
         for k in tomlfy_filter:
             if isinstance(k, str):  # dotted-path aware comparison for str
+                # "a.b" -> "b"; a plain "a" must stay "a" (partition
+                # alone gives "" there, so plain keys never matched).
                 _, _, k_leaf = k.partition(".")
+                k_leaf = k_leaf or k
                 if key.lower() == k_leaf.lower():
                     return True
             elif k == key:  # it may no be a string, so just compare
@@ -832,9 +835,14 @@ def parse_conf_data(data, tomlfy=False, box_settings=None, tomlfy_filter=None):
         # It is important to keep the same object id because
         # of mutability
         for k, v in data.items(bypass_eval=True):
+            # Honor tomlfy_filter here too, as the plain dict branch
+            # below does; otherwise every sibling key is tomlfy'd.
+            should_tomlfy = tomlfy and (
+                not tomlfy_filter or in_tomlfy_filter(k)
+            )
             data[k] = parse_conf_data(
                 v,
-                tomlfy=tomlfy,
+                tomlfy=should_tomlfy,
                 box_settings=box_settings,
                 tomlfy_filter=tomlfy_filter,
             )
