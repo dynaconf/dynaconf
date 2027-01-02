@@ -158,7 +158,7 @@ def import_from_filename(obj, filename, silent=False):  # pragma: no cover
             _find_file(filename),
             encoding=default_settings.ENCODING_FOR_DYNACONF,
         ) as config_file:
-            exec(compile(config_file.read(), filename, "exec"), mod.__dict__)
+            source = config_file.read()
     except OSError as e:
         e.strerror = (
             f"py_loader: error loading file ({e.strerror} {filename})\n"
@@ -167,6 +167,8 @@ def import_from_filename(obj, filename, silent=False):  # pragma: no cover
             return
         mod._is_error = True
         mod._error = e
+        return mod
+    exec(compile(source, filename, "exec"), mod.__dict__)
     return mod
 
 
