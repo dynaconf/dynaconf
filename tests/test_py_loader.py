@@ -6,6 +6,7 @@ import pytest
 
 from dynaconf import default_settings
 from dynaconf import LazySettings
+from dynaconf.loaders.py_loader import import_from_filename
 from dynaconf.loaders.py_loader import load
 from dynaconf.loaders.py_loader import try_to_load_from_py_module_name
 from dynaconf.utils import DynaconfDict
@@ -275,3 +276,53 @@ def test_post_load_hooks(clean_env, tmpdir):
             "INSTALLED_APPS": ["dummyplugin"],
         }
     }
+
+
+@pytest.mark.parametrize("silent", [True, False])
+def test_py_loader_raises_file_not_found_from_file_content(
+    clean_env, tmp_path, silent
+):
+    """OSError raised by code inside a .py settings file must propagate."""
+    missing_path = tmp_path / "missing_data.txt"
+    settings_path = tmp_path / "settings.py"
+    settings_path.write_text(
+        f"open({str(missing_path)!r})\nMY_CONFIG = 'a'\n",
+        encoding=default_settings.ENCODING_FOR_DYNACONF,
+    )
+
+    with pytest.raises(FileNotFoundError, match=missing_path.name):
+        import_from_filename(LazySettings(), str(settings_path), silent=silent)
+
+
+def test_lazy_settings_raises_file_not_found_from_py_content(
+    clean_env, tmp_path
+):
+    """LazySettings must not swallow FileNotFoundError raised in .py file."""
+    missing_path = tmp_path / "missing_data.txt"
+    settings_path = tmp_path / "settings.py"
+    settings_path.write_text(
+        f"open({str(missing_path)!r})\nMY_CONFIG = 'a'\n",
+        encoding=default_settings.ENCODING_FOR_DYNACONF,
+    )
+
+    settings = LazySettings(settings_file=[str(settings_path)])
+    with pytest.raises(FileNotFoundError, match=missing_path.name):
+        _ = settings.MY_CONFIG
+
+
+@pytest.mark.parametrize("silent", [True, False])
+def test_py_loader_missing_settings_file_behavior_unchanged(
+    clean_env, tmp_path, silent
+):
+    """Missing settings files keep existing silent/error-recording behavior."""
+    missing_settings = tmp_path / "nonexistent_settings.py"
+    mod = import_from_filename(
+        LazySettings(), str(missing_settings), silent=silent
+    )
+    if silent:
+        assert mod is None
+    else:
+        assert mod is not None
+        assert mod._is_error is True
+        assert isinstance(mod._error, FileNotFoundError)
+        assert "py_loader: error loading file" in mod._error.strerror
